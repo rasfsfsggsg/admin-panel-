@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin - Home</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif;}
+    body{background:#f3f4f6;color:#111827;}
+    header{background:linear-gradient(90deg,#0f172a,#1e293b);padding:15px;}
+    nav{display:flex;gap:20px;justify-content:center;}
+    nav a{color:#e5e7eb;text-decoration:none;font-weight:600;transition:.3s;}
+    nav a:hover,nav a.active{color:#38bdf8;}
+    main{max-width:800px;margin:30px auto;padding:20px;background:white;border-radius:12px;box-shadow:0 4px 8px rgba(0,0,0,.08);}
+    h1{margin-bottom:20px;color:#1e293b;}
+    label{display:block;font-weight:600;margin:10px 0 5px;}
+    input[type=text],textarea{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;margin-bottom:15px;}
+    input[type=file]{margin-bottom:10px;}
+    button{background:#2563eb;color:white;border:none;padding:10px 16px;border-radius:8px;font-weight:600;cursor:pointer;transition:.3s;}
+    button:hover{background:#1d4ed8;}
+    img{max-width:100%;margin-top:10px;border-radius:8px;}
+    .status{margin-top:10px;font-size:14px;color:#374151;}
+   
+
+  </style>
+</head>
+<body>
+<header>
+  
+  <nav>
+    <a href="index.html" class="active">Home</a>
+    <a href="about.html">About Us</a>
+    <a href="products.html">Products</a>
+    <a href="blogs.html">Blogs</a>
+    <a href="contact.html">Contact Us</a>
+  </nav>
+</header>
+
+<main>
+  <h1>🏠 Home Page Editor</h1>
+  <label>Title</label><input id="title" type="text">
+  <label>Content</label><textarea id="content"></textarea>
+  <label>Hero Image</label>
+  <input type="file" id="image"><button id="upload">Upload</button>
+  <input id="imageUrl" type="text" readonly>
+  <img id="preview">
+  <br><button id="save">💾 Save</button><button id="load">📥 Load</button>
+  <p id="status" class="status"></p>
+</main>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey:"AIzaSyDHuY5vBOXdjeREnKSAjW7h5Dbvvb7fMco",
+    authDomain:"webs-64cad.firebaseapp.com",
+    projectId:"webs-64cad",
+    storageBucket:"webs-64cad.firebasestorage.app",
+    messagingSenderId:"344363511448",
+    appId:"1:344363511448:web:4558fab337ca134f1b6aed",
+    measurementId:"G-W94YDTD53F"
+  };
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const title=document.getElementById("title"),
+        content=document.getElementById("content"),
+        imgInput=document.getElementById("image"),
+        imgUrl=document.getElementById("imageUrl"),
+        preview=document.getElementById("preview"),
+        status=document.getElementById("status");
+
+  async function uploadImage(file){
+    const f=new FormData();
+    f.append("key","71a78b76763eeb82a3ea7f0c1f14f54d");
+    f.append("image",file);
+    const res=await fetch("https://api.imgbb.com/1/upload",{method:"POST",body:f});
+    const data=await res.json();
+    return data.data.url;
+  }
+
+  document.getElementById("upload").onclick=async()=>{
+    if(!imgInput.files[0]){status.textContent="⚠️ Select file first";return;}
+    status.textContent="Uploading...";
+    imgUrl.value=await uploadImage(imgInput.files[0]);
+    preview.src=imgUrl.value;
+    status.textContent="✅ Uploaded";
+  };
+
+  document.getElementById("save").onclick=async()=>{
+    await setDoc(doc(db,"pages","home"),{
+      title:title.value, content:content.value, imageUrl:imgUrl.value, updatedAt:serverTimestamp()
+    },{merge:true});
+    status.textContent="✅ Saved to Firestore";
+  };
+
+  document.getElementById("load").onclick=async()=>{
+    const snap=await getDoc(doc(db,"pages","home"));
+    if(snap.exists()){
+      const d=snap.data();
+      title.value=d.title||""; content.value=d.content||""; imgUrl.value=d.imageUrl||""; preview.src=d.imageUrl||"";
+      status.textContent="📥 Loaded from Firestore";
+    } else {
+      status.textContent="⚠️ No data found";
+    }
+  };
+</script>
+</body>
+</html>

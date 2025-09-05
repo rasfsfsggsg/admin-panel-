@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin - Blogs</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif;}
+    body{background:#f3f4f6;color:#111827;}
+    header{background:linear-gradient(90deg,#0f172a,#1e293b);padding:15px;}
+    nav{display:flex;gap:20px;justify-content:center;}
+    nav a{color:#e5e7eb;text-decoration:none;font-weight:600;transition:.3s;}
+    nav a:hover,nav a.active{color:#38bdf8;}
+    main{max-width:900px;margin:30px auto;padding:20px;}
+    h1{margin-bottom:20px;color:#1e293b;}
+    .form{background:white;padding:20px;border-radius:12px;box-shadow:0 4px 8px rgba(0,0,0,.08);margin-bottom:30px;}
+    input,textarea{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;margin-bottom:10px;}
+    button{background:#2563eb;color:white;border:none;padding:10px 16px;border-radius:8px;font-weight:600;cursor:pointer;transition:.3s;}
+    button:hover{background:#1d4ed8;}
+    .list .card{background:white;padding:15px;margin-bottom:15px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.08);}
+    .list h3{margin-bottom:8px;}
+    .card img{max-width:100%;border-radius:8px;margin-bottom:10px;}
+    .meta{font-size:14px;color:#6b7280;margin-bottom:8px;}
+    .del-btn{background:#ef4444;padding:6px 12px;border-radius:6px;font-size:14px;margin-top:10px;cursor:pointer;}
+    .del-btn:hover{background:#dc2626;}
+
+    /* 📝 Blog content style */
+    .card p {
+      font-size: 18px;        /* text बड़ा */
+      line-height: 1.6;       /* पढ़ने में आसान */
+      margin-top: 8px;
+      color: #374151;
+      white-space: pre-wrap;  /* line breaks को respect करेगा */
+      word-wrap: break-word;  /* लंबा word टूटकर नीचे जाएगा */
+      max-width: 20ch;        /* हर लाइन में सिर्फ ~20 characters */
+    }
+  </style>
+</head>
+<body>
+<header>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="about.html">About Us</a>
+    <a href="products.html">Products</a>
+    <a href="blogs.html" class="active">Blogs</a>
+    <a href="contact.html">Contact Us</a>
+  </nav>
+</header>
+<main>
+  <h1>📝 Blog Manager</h1>
+  <div class="form">
+    <input id="title" placeholder="Blog Title" required>
+    <input id="university" placeholder="University Name" required>
+    <input id="author" placeholder="Author Name" required>
+    <input id="date" type="date" required>
+    <input id="imageUrl" placeholder="Image URL (optional)">
+    <textarea id="content" placeholder="Blog Content"></textarea>
+    <button id="add">➕ Add Blog</button>
+    <p id="status"></p>
+  </div>
+  <div class="list" id="list"></div>
+</main>
+<script type="module">
+  import{initializeApp}from"https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
+  import{getFirestore,collection,addDoc,onSnapshot,doc,deleteDoc,serverTimestamp,orderBy,query}from"https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+
+  const firebaseConfig={
+    apiKey:"AIzaSyDHuY5vBOXdjeREnKSAjW7h5Dbvvb7fMco",
+    authDomain:"webs-64cad.firebaseapp.com",
+    projectId:"webs-64cad",
+    storageBucket:"webs-64cad.firebasestorage.app",
+    messagingSenderId:"344363511448",
+    appId:"1:344363511448:web:4558fab337ca134f1b6aed",
+    measurementId:"G-W94YDTD53F"
+  };
+  const app=initializeApp(firebaseConfig);
+  const db=getFirestore(app);
+
+  const title=document.getElementById("title"),
+        university=document.getElementById("university"),
+        author=document.getElementById("author"),
+        date=document.getElementById("date"),
+        imageUrl=document.getElementById("imageUrl"),
+        content=document.getElementById("content"),
+        status=document.getElementById("status"),
+        list=document.getElementById("list");
+
+  document.getElementById("add").onclick=async()=>{
+    if(!title.value || !university.value || !author.value || !date.value || !content.value){
+      status.textContent="❌ Please fill all required fields";
+      return;
+    }
+    await addDoc(collection(db,"blogs"),{
+      title:title.value,
+      university:university.value,
+      author:author.value,
+      date:date.value,
+      imageUrl:imageUrl.value,
+      content:content.value,
+      createdAt:serverTimestamp()
+    });
+    status.textContent="✅ Blog Added Successfully";
+    title.value="";university.value="";author.value="";date.value="";
+    imageUrl.value="";content.value="";
+  };
+
+  const q=query(collection(db,"blogs"),orderBy("createdAt","desc"));
+
+  onSnapshot(q,(snap)=>{
+    list.innerHTML="";
+    snap.forEach(docu=>{
+      const d=docu.data();
+      const div=document.createElement("div");
+      div.className="card";
+      div.innerHTML=`
+        ${d.imageUrl ? `<img src="${d.imageUrl}" alt="Blog Image">`:""}
+        <h3>${d.title}</h3>
+        <div class="meta">🎓 ${d.university} | ✍️ ${d.author} | 📅 ${d.date}</div>
+        <p>${d.content}</p>
+        <button class="del-btn" onclick="delBlog('${docu.id}')">🗑 Delete</button>
+      `;
+      list.appendChild(div);
+    });
+  });
+
+  window.delBlog=async(id)=>{await deleteDoc(doc(db,"blogs",id));};
+</script>
+</body>
+</html>

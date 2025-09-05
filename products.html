@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin - Products</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif;}
+    body{background:#f3f4f6;color:#111827;}
+    header{background:linear-gradient(90deg,#0f172a,#1e293b);padding:15px;}
+    nav{display:flex;gap:20px;justify-content:center;}
+    nav a{color:#e5e7eb;text-decoration:none;font-weight:600;transition:.3s;}
+    nav a:hover,nav a.active{color:#38bdf8;}
+    main{max-width:1000px;margin:30px auto;padding:20px;}
+    h1{margin-bottom:20px;color:#1e293b;}
+    .form{background:white;padding:20px;border-radius:12px;box-shadow:0 4px 8px rgba(0,0,0,.08);margin-bottom:30px;}
+    input,textarea{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;margin-bottom:10px;}
+    button{background:#2563eb;color:white;border:none;padding:10px 16px;border-radius:8px;font-weight:600;cursor:pointer;transition:.3s;}
+    button:hover{background:#1d4ed8;}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px;}
+    .card{background:white;padding:15px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.08);}
+    .card img{width:100%;border-radius:8px;}
+    .status{margin-top:10px;font-size:14px;}
+  </style>
+</head>
+<body>
+<header>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="about.html">About Us</a>
+    <a href="products.html" class="active">Products</a>
+    <a href="blogs.html">Blogs</a>
+    <a href="contact.html">Contact Us</a>
+  </nav>
+</header>
+<main>
+  <h1>🛍 Product Manager</h1>
+  <div class="form">
+    <input id="name" placeholder="Product Name">
+    <textarea id="desc" placeholder="Description"></textarea>
+    <input id="price" placeholder="Price">
+    <input type="file" id="image">
+    <button id="upload">Upload Image</button>
+    <input id="imageUrl" placeholder="Image URL" readonly>
+    <br><button id="add">➕ Add Product</button>
+    <p id="status" class="status"></p>
+  </div>
+  <div class="grid" id="list"></div>
+</main>
+<script type="module">
+  import{initializeApp}from"https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
+  import{getFirestore,collection,addDoc,onSnapshot,doc,deleteDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+
+  const firebaseConfig={apiKey:"AIzaSyDHuY5vBOXdjeREnKSAjW7h5Dbvvb7fMco",authDomain:"webs-64cad.firebaseapp.com",projectId:"webs-64cad",storageBucket:"webs-64cad.firebasestorage.app",messagingSenderId:"344363511448",appId:"1:344363511448:web:4558fab337ca134f1b6aed",measurementId:"G-W94YDTD53F"};
+  const app=initializeApp(firebaseConfig);const db=getFirestore(app);
+
+  const name=document.getElementById("name"),desc=document.getElementById("desc"),price=document.getElementById("price"),
+        img=document.getElementById("image"),imgUrl=document.getElementById("imageUrl"),
+        status=document.getElementById("status"),list=document.getElementById("list");
+
+  async function uploadImage(file){
+    const f=new FormData();f.append("key","71a78b76763eeb82a3ea7f0c1f14f54d");f.append("image",file);
+    const res=await fetch("https://api.imgbb.com/1/upload",{method:"POST",body:f});const data=await res.json();
+    return data.data.url;
+  }
+
+  document.getElementById("upload").onclick=async()=>{
+    if(!img.files[0]){status.textContent="⚠️ Select file";return;}
+    status.textContent="Uploading...";imgUrl.value=await uploadImage(img.files[0]);status.textContent="✅ Uploaded";
+  };
+
+  document.getElementById("add").onclick=async()=>{
+    await addDoc(collection(db,"products"),{name:name.value,desc:desc.value,price:price.value,imageUrl:imgUrl.value,createdAt:serverTimestamp()});
+    status.textContent="✅ Product Added";
+  };
+
+  onSnapshot(collection(db,"products"),(snap)=>{
+    list.innerHTML="";snap.forEach(docu=>{
+      const d=docu.data();
+      const div=document.createElement("div");
+      div.className="card";
+      div.innerHTML=`<img src="${d.imageUrl}"><h3>${d.name}</h3><p>${d.desc}</p><b>$${d.price}</b><br><button onclick="del('${docu.id}')">🗑 Delete</button>`;
+      list.appendChild(div);
+    });
+  });
+
+  window.del=async(id)=>{await deleteDoc(doc(db,"products",id));};
+</script>
+</body>
+</html>
